@@ -18,7 +18,9 @@ Le contrôle du morceau se fait côté auteur (édition de `data/live.js` + push
 👉 https://cointroh.github.io/radio-aerie/
 
 - cliquer sur ▶ (le navigateur exige un clic pour autoriser le son) ;
-- le morceau tourne en boucle, et se met à jour quand le code change.
+- le morceau tourne en boucle, et se met à jour quand le code change ;
+- un visualiseur (oscilloscope + spectre) s'anime en bas de page ;
+- le code n'est jamais affiché.
 
 ## Ajouter un sample
 
