@@ -1,16 +1,16 @@
 // ════════════════════════════════════════════════════════════════
-//  « AERIE » — RnB nocturne 92 BPM — 64 mesures ≈ 2 min 47
+//  « AERIE » — RnB nocturne 96 BPM — 64 mesures ≈ 2 min 40
 //  Rhodes, nappes, sub, batterie douce, chants d'oiseaux
 //  (domaine public, Wikimedia Commons).
 //  Strudel : ctrl+entrée = jouer / mettre à jour · ctrl+. = arrêter
 // ════════════════════════════════════════════════════════════════
 
-setcpm(92/4) // 92 bpm : 1 cycle = 1 mesure = 2,61 s
+setcpm(96/4) // 96 bpm : 1 cycle = 1 mesure = 2,5 s
 
 // ── SLIDERS (bouge-les en jouant) ──────────────────────────────
 const warmth  = slider(2400, 300, 8000, 10) // filtre des Rhodes
 const subAmt  = slider(0.55, 0, 1, 0.01)    // niveau du sub
-const space   = slider(0.55, 0, 1, 0.01)    // reverb
+const space   = slider(0.7, 0, 1, 0.01)     // reverb
 const dub     = slider(0.3, 0, 0.8, 0.01)   // feedback delay
 const birdAmt = slider(0.4, 0, 1, 0.01)     // niveau des oiseaux
 

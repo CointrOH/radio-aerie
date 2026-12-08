@@ -24,6 +24,7 @@ const GITHUB_REDIRECT_URI = env.GITHUB_REDIRECT_URI || 'https://cointroh.github.
 const SESSION_SECRET = env.SESSION_SECRET || AUTH_TOKEN || 'dev-secret-a-changer';
 const ADMIN_USERS = (env.ADMIN_GITHUB_USERS || 'CointrOH').split(',').map((u) => u.trim().toLowerCase()).filter(Boolean);
 const SESSION_TTL_MS = 7 * 24 * 3600 * 1000;
+const LIVE_CODE_FILE = env.LIVE_CODE_FILE || '';
 
 const SYSTEM_PROMPT = `Tu es le musicien live d'une radio Strudel (live coding).
 On te donne le code Strudel actuel, complet et autonome, et une demande de
@@ -241,6 +242,14 @@ async function handle(req, res) {
         const code = await getRadioCode();
         const result = await callLLM(code, prompt);
         const pushed = await pushCode(result.code);
+        if (LIVE_CODE_FILE) {
+          try {
+            fs.mkdirSync(path.dirname(LIVE_CODE_FILE), { recursive: true });
+            fs.writeFileSync(LIVE_CODE_FILE, result.code);
+          } catch (error) {
+            console.warn('écriture live code impossible :', String(error.message || error));
+          }
+        }
         return json(res, 200, { ok: true, note: result.note, chars: result.code.length, radio: pushed });
       } catch (error) {
         return json(res, 500, { ok: false, error: String(error.message || error) });
