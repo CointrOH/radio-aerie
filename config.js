@@ -1,9 +1,8 @@
-// Configuration du site GitHub Pages.
-// L'URL du tunnel est publiée par la machine qui diffuse la radio.
+// Configuration du site public (GitHub Pages).
 window.RADIO = {
-  // Fichier statique du dépôt (mis à jour à chaque build Pages), sans cache
-  endpointUrl: "data/endpoint.json",
-  // Secours : API GitHub (pas de cache, mais quota 60 req/h/IP)
-  endpointFallback: "https://api.github.com/repos/CointrOH/radio-aerie/contents/data/endpoint.json?ref=main",
-  pollMs: 8000,
+  // Code Strudel courant (API GitHub : pas de cache ; secours : raw)
+  codeApiUrl: "https://api.github.com/repos/CointrOH/radio-aerie/contents/data/live.js?ref=main",
+  codeRawUrl: "https://raw.githubusercontent.com/CointrOH/radio-aerie/main/data/live.js",
+  // Fréquence de recherche d'une nouvelle version (respecte le quota GitHub)
+  pollMs: 90000,
 };

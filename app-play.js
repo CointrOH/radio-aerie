@@ -1,5 +1,5 @@
 const $ = (s) => document.querySelector(s);
-const CODE_URL = 'https://api.github.com/repos/CointrOH/radio-aerie/contents/data/live.js?ref=main';
+const POLL_MS = (window.RADIO && window.RADIO.pollMs) || 90000;
 let currentCode = '';
 let playing = false;
 let editor = null;
@@ -15,43 +15,57 @@ function bpmFromCode(code) {
   return match ? Math.round(Number(match[1])) : null;
 }
 
-async function fetchCode() {
-  const response = await fetch(`${CODE_URL}&t=${Date.now()}`, { cache: 'no-store' });
-  if (!response.ok) throw new Error(`GitHub ${response.status}`);
-  const data = await response.json();
-  if (!data || typeof data.content !== 'string') throw new Error('réponse GitHub inattendue');
-  const bytes = Uint8Array.from(atob(data.content.replace(/\s/g, '')), (c) => c.charCodeAt(0));
+function decodeBase64Utf8(b64) {
+  const bytes = Uint8Array.from(atob(String(b64).replace(/\s/g, '')), (c) => c.charCodeAt(0));
   return new TextDecoder().decode(bytes);
+}
+
+async function fetchCode() {
+  try {
+    const response = await fetch(`${window.RADIO.codeApiUrl}&t=${Date.now()}`, { cache: 'no-store' });
+    if (response.ok) {
+      const data = await response.json();
+      if (data && typeof data.content === 'string') return decodeBase64Utf8(data.content);
+    }
+  } catch {}
+  const response = await fetch(`${window.RADIO.codeRawUrl}?t=${Date.now()}`, { cache: 'no-store' });
+  if (!response.ok) throw new Error(`code indisponible (${response.status})`);
+  return await response.text();
 }
 
 async function initEditor() {
   await customElements.whenDefined('strudel-editor');
   const el = $('#editor');
-  for (let i = 0; i < 60 && !el.editor; i++) await new Promise((r) => setTimeout(r, 200));
+  for (let i = 0; i < 80 && !el.editor; i++) await new Promise((r) => setTimeout(r, 200));
   if (!el.editor) throw new Error('éditeur Strudel indisponible');
   editor = el.editor;
 }
 
-async function loadCode({ evaluate = false } = {}) {
-  const code = await fetchCode();
+async function applyCode(code, { evaluate = true } = {}) {
   if (!code || !/setcpm\s*\(/.test(code)) throw new Error('code invalide');
-  if (code === currentCode) return false;
+  const changed = code !== currentCode;
   currentCode = code;
   $('#code').textContent = code;
   const bpm = bpmFromCode(code);
   $('#bpm').textContent = bpm ? `${bpm} BPM` : '';
-  if (evaluate && editor) {
+  if (changed && evaluate && editor) {
     $('#editor').setAttribute('code', code);
-    await new Promise((r) => setTimeout(r, 300));
-    try {
-      await editor.evaluate();
-      setState(true, 'en direct');
-    } catch (error) {
-      setState(false, 'erreur du morceau');
-      console.warn('évaluation Strudel :', error);
-    }
+    await new Promise((r) => setTimeout(r, 250));
+    await editor.evaluate();
   }
-  return true;
+  return changed;
+}
+
+async function refreshCode({ evaluate = false } = {}) {
+  try {
+    const code = await fetchCode();
+    const changed = await applyCode(code, { evaluate });
+    if (changed && evaluate) setState(true, 'en direct · morceau mis à jour');
+    return changed;
+  } catch (error) {
+    if (!playing) setState(false, `hors ligne (${error.message})`);
+    return false;
+  }
 }
 
 async function start() {
@@ -59,20 +73,14 @@ async function start() {
   setState(true, 'chargement…');
   try {
     await initEditor();
-    await loadCode({ evaluate: true });
+    await applyCode(await fetchCode(), { evaluate: true });
     playing = true;
     $('#play').textContent = '❚❚';
     setState(true, 'en direct');
-    pollTimer = setInterval(async () => {
-      try {
-        const changed = await loadCode({ evaluate: true });
-        if (changed) setState(true, 'en direct · morceau mis à jour');
-      } catch (error) {
-        /* on garde la musique en cours */
-      }
-    }, 10000);
+    pollTimer = setInterval(() => { if (!document.hidden) refreshCode({ evaluate: true }); }, POLL_MS);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && playing) refreshCode({ evaluate: true }); });
   } catch (error) {
-    setState(false, `impossible : ${error.message}`);
+    setState(false, `impossible de lancer (${error.message})`);
   } finally {
     $('#play').disabled = false;
   }
@@ -87,20 +95,13 @@ function stop() {
   setState(false, 'en pause');
 }
 
-$('#play').addEventListener('click', () => {
-  if (playing) stop();
-  else start();
+$('#play').addEventListener('click', () => { playing ? stop() : start(); });
+$('#refresh').addEventListener('click', async () => {
+  const changed = await refreshCode({ evaluate: playing });
+  setState(true, changed ? (playing ? 'en direct · mis à jour' : 'nouveau code chargé') : 'déjà à jour');
 });
-$('#vol').addEventListener('input', (event) => { document.querySelector('#editor')?.editor?.setGain?.(Number(event.target.value)); });
+$('#vol').addEventListener('input', (event) => {
+  try { editor?.setGain?.(Number(event.target.value)); } catch {}
+});
 
-(async () => {
-  try {
-    const code = await fetchCode();
-    $('#code').textContent = code;
-    const bpm = bpmFromCode(code);
-    $('#bpm').textContent = bpm ? `${bpm} BPM` : '';
-    setState(true, 'prêt');
-  } catch (error) {
-    setState(false, 'hors ligne');
-  }
-})();
+refreshCode({ evaluate: false });

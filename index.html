@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Radio AERIE — écouter en direct</title>
-<link rel="stylesheet" href="styles.css?v=7">
+<title>Radio AERIE — écoute en direct</title>
+<link rel="stylesheet" href="styles.css?v=9">
 </head>
 <body>
 <div class="wrap">
@@ -18,29 +18,35 @@
     </div>
     <div class="state">
       <span id="dot" class="dot"></span>
-      <span id="stateText">connexion…</span>
+      <span id="stateText">prêt</span>
       <span id="bpm" class="bpm"></span>
     </div>
   </header>
 
   <section class="card player">
-    <button id="play" class="play" aria-label="Écouter" disabled>▶</button>
+    <button id="play" class="play" aria-label="Écouter">▶</button>
     <div style="flex:1;min-width:0">
       <div class="live">En direct <span class="pulse"></span></div>
-      <div class="muted" id="sub">flux continu généré par Strudel</div>
+      <div class="muted" id="sub">le morceau est rejoué dans ton navigateur — aucun compte, aucun téléchargement</div>
     </div>
-    <label class="vol">🔊 <input id="vol" type="range" min="0" max="1" step="0.01" value="0.85"></label>
+    <label class="vol">🔊 <input id="vol" type="range" min="0" max="1" step="0.01" value="0.8"></label>
   </section>
 
-  <details class="card">
+  <details class="card" open>
     <summary>Code à l’antenne</summary>
-    <pre id="code">—</pre>
+    <pre id="code">chargement…</pre>
   </details>
 
-  <p class="foot">Radio générée en direct — aucun compte nécessaire.<br>
-  Les changements musicaux sont faits par l’admin via une IA.</p>
+  <p class="foot">
+    Morceau mis à jour automatiquement (quelques secondes après un changement).<br>
+    <button id="refresh" class="ghost" style="margin-top:8px">actualiser maintenant</button>
+  </p>
 </div>
-<script src="config.js?v=7"></script>
-<script src="app-listen.js?v=7"></script>
+
+<strudel-editor id="editor" style="position:fixed;left:-10000px;top:0;width:800px;height:600px;opacity:0;pointer-events:none"></strudel-editor>
+
+<script src="https://cdn.jsdelivr.net/npm/@strudel/repl@1.4.0/dist/index.js"></script>
+<script src="config.js?v=9"></script>
+<script src="app-play.js?v=9"></script>
 </body>
 </html>
