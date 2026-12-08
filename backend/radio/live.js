@@ -1,11 +1,11 @@
 // ════════════════════════════════════════════════════════════════
-//  « AERIE » — RnB nocturne 96 BPM — 64 mesures ≈ 2 min 40
+//  « AERIE » — RnB nocturne 100 BPM — 64 mesures ≈ 2 min 34
 //  Rhodes, nappes, sub, batterie douce, chants d'oiseaux
 //  (domaine public, Wikimedia Commons).
 //  Strudel : ctrl+entrée = jouer / mettre à jour · ctrl+. = arrêter
 // ════════════════════════════════════════════════════════════════
 
-setcpm(96/4) // 96 bpm : 1 cycle = 1 mesure = 2,5 s
+setcpm(100/4) // 100 bpm : 1 cycle = 1 mesure = 2,4 s
 
 // ── SLIDERS (bouge-les en jouant) ──────────────────────────────
 const warmth  = slider(2400, 300, 8000, 10) // filtre des Rhodes
@@ -13,6 +13,8 @@ const subAmt  = slider(0.55, 0, 1, 0.01)    // niveau du sub
 const space   = slider(0.7, 0, 1, 0.01)     // reverb
 const dub     = slider(0.3, 0, 0.8, 0.01)   // feedback delay
 const birdAmt = slider(0.4, 0, 1, 0.01)     // niveau des oiseaux
+const windAmt = slider(0.35, 0, 1, 0.01)    // niveau du vent
+const dogAmt  = slider(0.3, 0, 1, 0.01)     // niveau des aboiements
 
 // ── SAMPLES ────────────────────────────────────────────────────
 // Chants d'oiseaux : Wikimedia Commons, domaine public.
@@ -27,6 +29,22 @@ samples({
 const birds  = s("birdbed").gain(0.55).postgain(birdAmt).room(space)
 const birds2 = s("birdbed2").gain(0.45).postgain(birdAmt).room(space)
 const chirp  = s("chirp").gain(0.5).postgain(birdAmt).room(space).delay(0.25).delaytime(0.32).delayfeedback(dub).orbit(4)
+
+// ── ABOIEMENTS DE CHIEN (synthèse douce, lointaine) ────────────
+const dog = note("<d2 ~ d2 ~ ~ g2 ~ ~ ~ d2 ~ ~ bb1 ~ a1 ~>")
+  .s("sawtooth").attack(0.005).release(0.18).clip(0.6)
+  .lpf(900).gain(0.22).room(space).delay(0.15).delaytime(0.28).delayfeedback(dub).orbit(4)
+
+// ── VENT DANS LES ARBRES (bruit filtré qui souffle) ────────────
+const wind = s("white")
+  .hpf(300).lpf(sine.range(500, 1800).slow(8))
+  .gain(sine.range(0.06, 0.16).slow(6))
+  .postgain(windAmt).room(space).orbit(4)
+
+const windGust = s("pink")
+  .hpf(200).lpf(sine.range(800, 2600).slow(11))
+  .gain(sine.range(0.03, 0.09).slow(9))
+  .postgain(windAmt).room(space).orbit(4)
 
 // ── BATTERIE RnB ───────────────────────────────────────────────
 const kick = s("bd").bank("RolandTR909")
@@ -68,6 +86,12 @@ const pad = note("<[d3,a3,c4] [g3,bb3,d4] [bb2,f3,a3] [a2,e3,c#4]>")
 const clavecin = note("d4 f4 a4 c#5 d5 a4 f4 d4")
   .s("gm_harpsichord").lpf(6000).gain(0.16).room(space).orbit(4)
 
+// ── LEAD MÉLANCOLIQUE ─────────────────────────────────────────
+const lead = note("<[d4 ~ f4 ~ a4 ~ f4 ~] [g4 ~ bb4 ~ d5 ~ bb4 ~] [bb4 ~ a4 ~ f4 ~ d4 ~] [c#4 ~ e4 ~ a4 ~ g4 ~]>")
+  .s("gm_epiano1").attack(0.02).release(1.2)
+  .lpf(3200).gain(0.22).room(space)
+  .delay(0.35).delaytime(0.36).delayfeedback(dub).orbit(4)
+
 // ── FX ─────────────────────────────────────────────────────────
 const air   = s("white").hpf(3500).gain(0.02).room(space)
 const riser = s("white").seg(16).lpf(saw.range(300, 7000).slow(2)).gain(0.06).room(space)
@@ -90,11 +114,19 @@ $: stack(
 $: rhodes.mask("<0 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1>")
 $: pad.mask("<1 1 1 1 1 1 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 1 1 1 1 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1>")
 $: clavecin.mask("<0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0>")
+$: lead.mask("<0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 1 1 1 1 1 1 0 0 0 0 0 0 0 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0 0 0 0 0 0>")
 
 $: stack(
   birds.mask("<1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0>"),
   birds2.mask("<0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0>"),
   chirp.mask("<0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0>"),
+)
+
+$: dog.mask("<0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 1 1 1 1 1 1>").postgain(dogAmt)
+
+$: stack(
+  wind.mask("<1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1>"),
+  windGust.mask("<0 0 0 0 0 0 0 0 1 1 1 1 1 1 1 1 0 0 0 0 0 0 0 0 1 1 1 1 1 1 1 1 0 0 0 0 0 0 0 0 1 1 1 1 1 1 1 1 0 0 0 0 0 0 0 0 1 1 1 1 1 1 1 1>"),
 )
 
 $: stack(

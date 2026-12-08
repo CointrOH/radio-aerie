@@ -36,6 +36,7 @@ const state = {
   listeners: 0,
   taps: 0,
   lastUpdate: 0,
+  lastPcm: 0,
   updating: false,
 };
 
@@ -93,6 +94,7 @@ async function launchBrowser() {
     if (ffStdin && !ffStdin.destroyed) ffStdin.write(Buffer.from(b64, 'base64'));
   });
   await ctx.exposeBinding('__pushPcm', (_src, b64) => {
+    state.lastPcm = Date.now();
     if (ffStdin && !ffStdin.destroyed) {
       try { ffStdin.write(Buffer.from(b64, 'base64')); } catch (e) {}
     }
@@ -219,6 +221,7 @@ const server = http.createServer((req, res) => {
       ok: true, uptimeSec: Math.round((Date.now() - state.startedAt) / 1000),
       listeners: listeners.size, ffmpegRestarts: state.ffmpegRestarts,
       bufferKb: Math.round(ring.length / 1024), taps: state.taps,
+      pcmAgoSec: state.lastPcm ? Math.round((Date.now() - state.lastPcm) / 1000) : null,
       codeHash: state.codeHash, codeLines: state.code.split('\n').length,
       lastUpdateAgoSec: state.lastUpdate ? Math.round((Date.now() - state.lastUpdate) / 1000) : null,
       errors: state.errors.slice(-5),
@@ -283,6 +286,18 @@ const initialCode = fs.existsSync(CODE_FILE) ? fs.readFileSync(CODE_FILE, 'utf8'
 const first = await updateCode(initialCode, { initial: true });
 log('update initial:', JSON.stringify(first));
 watchCode();
+
+// Chien de garde : si le navigateur Strudel cesse d'émettre du son, on relance le code.
+setInterval(() => {
+  if (!state.lastPcm) return;
+  const age = (Date.now() - state.lastPcm) / 1000;
+  if (age > 10) {
+    log('watchdog : plus de PCM depuis ' + Math.round(age) + ' s → relance du morceau');
+    state.lastPcm = Date.now();
+    updateCode(state.code).catch(() => {});
+  }
+}, 5000).unref?.();
+
 server.listen(PORT, '127.0.0.1', () => {
   log(`radio prête : http://127.0.0.1:${PORT}/ (flux : /stream.mp3, contrôle : POST /control)`);
 });

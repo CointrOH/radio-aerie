@@ -65,6 +65,7 @@ async function refresh() {
     } catch {}
   } catch {
     setState(false, 'radio hors ligne');
+    endpoint = '';
     $('#play').disabled = true;
     if (playing) { audio.pause(); playing = false; $('#play').textContent = '▶'; }
   }
@@ -87,7 +88,19 @@ $('#play').addEventListener('click', async () => {
   }
 });
 
-audio.addEventListener('error', () => { playing = false; $('#play').textContent = '▶'; });
+let reconnectTimer = null;
+function scheduleReconnect() {
+  if (reconnectTimer) return;
+  reconnectTimer = setTimeout(() => {
+    reconnectTimer = null;
+    if (!playing || !endpoint) return;
+    audio.src = `${endpoint}/stream.mp3?t=${Date.now()}`;
+    audio.play().catch(() => {});
+  }, 2000);
+}
+audio.addEventListener('stalled', scheduleReconnect);
+audio.addEventListener('ended', scheduleReconnect);
+audio.addEventListener('error', scheduleReconnect);
 $('#vol').addEventListener('input', (event) => { audio.volume = Number(event.target.value); });
 audio.volume = 0.85;
 

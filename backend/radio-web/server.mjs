@@ -38,7 +38,13 @@ Règles :
   le tempo, la tonalité et les instruments existants, sauf si la demande exige de les changer.
 - Pas de markdown, pas de \`\`\`, pas d'explication hors du JSON.
 - Le code doit rester musical : garde une intro, des sections, des breaks.
-- Pas de dépendance réseau non demandée ; les samples déjà définis dans le code restent utilisables.`;
+- Tu ne peux PAS créer de fichiers audio : n'ajoute jamais un sample qui n'existe pas déjà
+  dans le code (les samples disponibles sont birdbed, birdbed2, chirp). Si on te demande un
+  son qui n'existe pas, utilise un synthé (s("sawtooth"), s("sine"), s("white")…) à la place.
+- Les URLs des samples existants ne doivent pas être modifiées ni remplacées.
+- N'intègre JAMAIS d'audio en base64 ni de nouvelle URL audio : le code doit rester léger.
+- Les demandes de « samples » qui nécessitent un vrai enregistrement doivent être refusées
+  poliment dans la note, et remplacées par une imitation synthétique.`;
 
 // ── helpers ───────────────────────────────────────────────────
 const rate = new Map();
@@ -241,6 +247,13 @@ async function handle(req, res) {
         if (prompt.length > MAX_PROMPT) return json(res, 400, { ok: false, error: 'prompt trop long' });
         const code = await getRadioCode();
         const result = await callLLM(code, prompt);
+        if (result.code.length > 20000) throw new Error('code trop lourd : n’intègre pas d’audio (base64) dans le morceau');
+        const urls = [...result.code.matchAll(/https?:\/\/[^\s'"`)+]+/g)].map((match) => match[0]);
+        const allowed = /^https:\/\/cdn\.jsdelivr\.net\/gh\/CointrOH\/radio-aerie@/;
+        const bad = urls.filter((url) => !allowed.test(url));
+        if (bad.length > 0) {
+          throw new Error(`URL audio non autorisée : ${bad.slice(0, 2).join(', ')} — héberge le sample dans le dépôt radio-aerie (assets/) puis utilise l’URL jsDelivr.`);
+        }
         const pushed = await pushCode(result.code);
         if (LIVE_CODE_FILE) {
           try {
