@@ -41,14 +41,14 @@ async function initEditor() {
   editor = el.editor;
 }
 
-async function applyCode(code, { evaluate = true } = {}) {
+async function applyCode(code, { evaluate = true, force = false } = {}) {
   if (!code || !/setcpm\s*\(/.test(code)) throw new Error('code invalide');
   const changed = code !== currentCode;
   currentCode = code;
   $('#code').textContent = code;
   const bpm = bpmFromCode(code);
   $('#bpm').textContent = bpm ? `${bpm} BPM` : '';
-  if (changed && evaluate && editor) {
+  if ((changed || force) && evaluate && editor) {
     $('#editor').setAttribute('code', code);
     await new Promise((r) => setTimeout(r, 250));
     await editor.evaluate();
@@ -73,7 +73,7 @@ async function start() {
   setState(true, 'chargement…');
   try {
     await initEditor();
-    await applyCode(await fetchCode(), { evaluate: true });
+    await applyCode(await fetchCode(), { evaluate: true, force: true });
     playing = true;
     $('#play').textContent = '❚❚';
     setState(true, 'en direct');
