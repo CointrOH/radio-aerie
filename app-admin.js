@@ -78,7 +78,10 @@ async function send() {
   busy = true; $('#send').disabled = true;
   try {
     const data = await api('/api/prompt', { method: 'POST', body: JSON.stringify({ prompt }) });
-    wait.querySelector('.bubble').textContent = `🎛 ${data.note || 'morceau mis à jour'} — c’est à l’antenne.`;
+    const note = data.note || 'morceau mis à jour';
+    wait.querySelector('.bubble').textContent = /mode mock/i.test(note)
+      ? `⚠ Mode démo (clé IA absente côté serveur) : ${note}`
+      : `🎛 ${note} — c’est à l’antenne.`;
     await refresh();
   } catch (error) {
     wait.classList.add('error');
