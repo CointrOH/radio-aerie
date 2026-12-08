@@ -1,9 +1,9 @@
 // Configuration du site GitHub Pages.
-// endpoint.json est publié par la machine qui fait tourner la radio (tunnel).
+// L'URL du tunnel est publiée par la machine qui diffuse la radio.
 window.RADIO = {
-  // URL brute du fichier endpoint (mise à jour instantanément à chaque commit)
-  endpointUrl: "https://raw.githubusercontent.com/CointrOH/radio-aerie/main/data/endpoint.json",
-  // Repli local
+  // API GitHub : pas de cache, toujours à jour (JSON avec contenu base64)
+  endpointUrl: "https://api.github.com/repos/CointrOH/radio-aerie/contents/data/endpoint.json?ref=main",
+  // Repli : fichier statique (mis à jour à chaque build Pages)
   endpointFallback: "data/endpoint.json",
   pollMs: 8000,
 };

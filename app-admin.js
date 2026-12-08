@@ -4,14 +4,24 @@ let session = localStorage.getItem('radioAdminSession') || '';
 let login = localStorage.getItem('radioAdminLogin') || '';
 let busy = false;
 
+async function readEndpoint(source) {
+  try {
+    const response = await fetch(source, { cache: 'no-store' });
+    if (!response.ok) return '';
+    const data = await response.json();
+    if (data && typeof data.url === 'string' && data.url.startsWith('http')) return data.url;
+    if (data && typeof data.content === 'string') {
+      const json = JSON.parse(atob(data.content.replace(/\s/g, '')));
+      if (json && typeof json.url === 'string' && json.url.startsWith('http')) return json.url;
+    }
+  } catch {}
+  return '';
+}
+
 async function resolveEndpoint() {
   for (const source of [window.RADIO.endpointUrl, window.RADIO.endpointFallback]) {
-    try {
-      const response = await fetch(source, { cache: 'no-store' });
-      if (!response.ok) continue;
-      const data = await response.json();
-      if (data && typeof data.url === 'string' && data.url.startsWith('http')) return data.url.replace(/\/$/, '');
-    } catch {}
+    const url = await readEndpoint(source);
+    if (url) return url.replace(/\/$/, '');
   }
   return '';
 }
