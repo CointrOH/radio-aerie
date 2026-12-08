@@ -6,7 +6,8 @@ let busy = false;
 
 async function readEndpoint(source) {
   try {
-    const response = await fetch(source, { cache: 'no-store' });
+    const separator = source.includes('?') ? '&' : '?';
+    const response = await fetch(`${source}${separator}t=${Date.now()}`, { cache: 'no-store' });
     if (!response.ok) return '';
     const data = await response.json();
     if (data && typeof data.url === 'string' && data.url.startsWith('http')) return data.url;
