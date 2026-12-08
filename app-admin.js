@@ -1,6 +1,7 @@
 const $ = (s) => document.querySelector(s);
 let endpoint = '';
-let token = localStorage.getItem('radioAdminToken') || '';
+let session = localStorage.getItem('radioAdminSession') || '';
+let login = localStorage.getItem('radioAdminLogin') || '';
 let busy = false;
 
 async function resolveEndpoint() {
@@ -19,11 +20,107 @@ async function api(path, options = {}) {
   const response = await fetch(`${endpoint}${path}`, {
     cache: 'no-store',
     ...options,
-    headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}), ...(options.headers || {}) },
+    headers: { 'content-type': 'application/json', ...(session ? { authorization: `Bearer ${session}` } : {}), ...(options.headers || {}) },
+  });
+  let data = {};
+  try { data = await response.json(); } catch {}
+  if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+  return data;
+}
+
+function show(view) {
+  $('#login').classList.toggle('hidden', view !== 'login');
+  $('#app').classList.toggle('hidden', view !== 'app');
+  $('#codeCard').classList.toggle('hidden', view !== 'app');
+  $('#logout').classList.toggle('hidden', view !== 'app');
+}
+
+function setUser() {
+  $('#who').textContent = login ? `@${login}` : '';
+  $('#logout').classList.toggle('hidden', !login);
+}
+
+function cleanUrl() {
+  try { window.history.replaceState({}, '', 'admin.html'); } catch {}
+}
+
+function randomState() {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function startLogin() {
+  if (!endpoint) endpoint = await resolveEndpoint();
+  if (!endpoint) { $('#loginError').textContent = 'radio hors ligne'; return; }
+  try {
+    const config = await (await fetch(`${endpoint}/api/auth/config`)).json();
+    if (!config.github) {
+      $('#loginError').textContent = 'SSO GitHub pas encore configuré sur le serveur (GITHUB_CLIENT_ID / SECRET).';
+      return;
+    }
+    const state = randomState();
+    sessionStorage.setItem('oauthState', state);
+    const params = new URLSearchParams({
+      client_id: config.clientId,
+      redirect_uri: config.redirectUri,
+      scope: 'read:user',
+      state,
+    });
+    window.location.href = `https://github.com/login/oauth/authorize?${params}`;
+  } catch (error) {
+    $('#loginError').textContent = `connexion impossible : ${error.message}`;
+  }
+}
+
+async function finishLogin(code) {
+  if (!endpoint) endpoint = await resolveEndpoint();
+  if (!endpoint) throw new Error('radio hors ligne');
+  const response = await fetch(`${endpoint}/api/auth/github`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ code }),
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+  session = data.token;
+  login = data.login;
+  localStorage.setItem('radioAdminSession', session);
+  localStorage.setItem('radioAdminLogin', login);
   return data;
+}
+
+async function boot() {
+  const params = new URLSearchParams(window.location.search);
+  const code = params.get('code');
+  const state = params.get('state');
+  if (code) {
+    const expected = sessionStorage.getItem('oauthState');
+    try {
+      if (expected && state !== expected) throw new Error('state OAuth invalide (réessaie)');
+      await finishLogin(code);
+      sessionStorage.removeItem('oauthState');
+      cleanUrl();
+    } catch (error) {
+      cleanUrl();
+      show('login');
+      $('#loginError').textContent = `connexion GitHub refusée : ${error.message}`;
+      return;
+    }
+  }
+  if (session) {
+    try {
+      const me = await api('/api/auth/me');
+      login = me.login;
+      localStorage.setItem('radioAdminLogin', login);
+    } catch {
+      session = '';
+      localStorage.removeItem('radioAdminSession');
+    }
+  }
+  setUser();
+  show(session ? 'app' : 'login');
+  refresh();
 }
 
 function addMessage(role, text) {
@@ -43,35 +140,30 @@ function bpmFromCode(code) {
   return match ? Math.round(Number(match[1])) : null;
 }
 
-async function refresh() {
-  if (!endpoint) endpoint = await resolveEndpoint();
-  if (!endpoint) { setState(false, 'radio hors ligne'); return; }
-  try {
-    const status = await api('/api/status');
-    setState(true, 'en ligne');
-    const data = await api('/api/code');
-    const bpm = bpmFromCode(data.code);
-    $('#bpmHint') && ($('#bpmHint').textContent = bpm ? `${bpm} BPM` : '');
-    $('#code').textContent = data.code || '—';
-  } catch {
-    setState(false, 'radio hors ligne');
-  }
-}
-
 function setState(ok, text) {
   $('#dot').className = 'dot ' + (ok ? 'ok' : 'ko');
   $('#stateText').textContent = text;
 }
 
-function openDialog() {
-  $('#token').value = token;
-  $('#dialog').showModal();
+async function refresh() {
+  if (!endpoint) endpoint = await resolveEndpoint();
+  if (!endpoint) { setState(false, 'radio hors ligne'); return; }
+  try {
+    const status = await (await fetch(`${endpoint}/api/status`)).json();
+    setState(true, 'en ligne');
+    const data = await (await fetch(`${endpoint}/api/code`)).json();
+    $('#code').textContent = data.code || '—';
+    const bpm = bpmFromCode(data.code);
+    $('#hint').textContent = bpm ? `en direct · ${bpm} BPM` : 'en direct';
+  } catch {
+    setState(false, 'radio hors ligne');
+  }
 }
 
 async function send() {
   const prompt = $('#prompt').value.trim();
   if (!prompt || busy) return;
-  if (!token) { openDialog(); return; }
+  if (!session) { show('login'); return; }
   $('#prompt').value = '';
   addMessage('user', prompt);
   const wait = addMessage('', '… l’IA réécrit le morceau');
@@ -86,23 +178,27 @@ async function send() {
   } catch (error) {
     wait.classList.add('error');
     wait.querySelector('.bubble').textContent = `Erreur : ${error.message}`;
-    if (/jeton|401|invalid token/i.test(error.message)) openDialog();
+    if (/jeton invalide|401/i.test(error.message)) {
+      session = '';
+      localStorage.removeItem('radioAdminSession');
+      show('login');
+    }
   } finally {
     busy = false; $('#send').disabled = false;
   }
 }
 
+$('#loginBtn').addEventListener('click', startLogin);
 $('#send').addEventListener('click', send);
 $('#prompt').addEventListener('keydown', (event) => {
   if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) send();
 });
-$('#settings').addEventListener('click', openDialog);
-$('#dialogForm').addEventListener('submit', (event) => {
-  if (event.submitter && event.submitter.value === 'save') {
-    token = $('#token').value.trim();
-    localStorage.setItem('radioAdminToken', token);
-  }
+$('#logout').addEventListener('click', () => {
+  session = ''; login = '';
+  localStorage.removeItem('radioAdminSession');
+  localStorage.removeItem('radioAdminLogin');
+  location.reload();
 });
-if (!token) setTimeout(openDialog, 400);
-refresh();
-setInterval(refresh, window.RADIO.pollMs || 8000);
+
+boot();
+setInterval(() => { if (session) refresh(); }, window.RADIO.pollMs || 8000);

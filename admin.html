@@ -19,12 +19,22 @@
     <div class="state">
       <span id="dot" class="dot"></span>
       <span id="stateText">connexion…</span>
-      <button id="settings" class="ghost">⚙ jeton</button>
+      <span id="who" class="muted"></span>
+      <button id="logout" class="ghost hidden">déconnexion</button>
       <a class="ghost" href="index.html">écouter ↗</a>
     </div>
   </header>
 
-  <section class="card chat">
+  <section id="login" class="card hidden">
+    <h2 style="margin:0 0 8px;font-size:18px">Connexion admin</h2>
+    <p class="muted" style="margin:0 0 16px">
+      Cet espace est réservé. Connecte-toi avec ton compte GitHub pour prouver que c’est bien toi.
+    </p>
+    <button id="loginBtn" class="primary">Se connecter avec GitHub</button>
+    <p class="muted" id="loginError" style="margin-top:12px"></p>
+  </section>
+
+  <section id="app" class="card chat hidden">
     <div class="messages" id="messages">
       <div class="msg"><div class="bubble">Panneau admin. Écris ce que tu veux changer dans la radio : « monte le tempo », « plus de basse », « ajoute un lead triste »… L’IA réécrit le morceau et le pousse à l’antenne.</div></div>
     </div>
@@ -32,31 +42,18 @@
       <textarea id="prompt" rows="3" placeholder="Décris le changement musical…"></textarea>
     </div>
     <div class="row" style="justify-content:space-between">
-      <span class="muted" id="hint">jeton requis pour envoyer</span>
+      <span class="muted" id="hint">connecté en tant qu’admin GitHub</span>
       <button id="send" class="primary">Envoyer</button>
     </div>
   </section>
 
-  <details class="card">
+  <details class="card hidden" id="codeCard">
     <summary>Code à l’antenne</summary>
     <pre id="code">—</pre>
   </details>
 
-  <p class="foot">Admin privé : le jeton reste dans ce navigateur, la clé IA reste sur le serveur.</p>
+  <p class="foot">Admin privé — connexion GitHub obligatoire. La clé IA reste sur le serveur.</p>
 </div>
-
-<dialog id="dialog">
-  <form method="dialog" id="dialogForm">
-    <h2>Jeton admin</h2>
-    <p class="muted">Le jeton `AUTH_TOKEN` du serveur radio-web. Il est stocké uniquement dans ce navigateur.</p>
-    <input id="token" type="password" placeholder="colle le jeton" autocomplete="off">
-    <div class="row" style="justify-content:flex-end;margin-top:14px">
-      <button class="ghost" value="cancel">Annuler</button>
-      <button id="save" class="primary" value="save">Enregistrer</button>
-    </div>
-  </form>
-</dialog>
-
 <script src="config.js"></script>
 <script src="app-admin.js"></script>
 </body>

@@ -6,8 +6,9 @@ Deux interfaces statiques pour la radio Strudel en direct :
   page et écoute, sans compte. Le son vient du flux MP3 de la radio (URL publiée
   automatiquement par la machine qui diffuse).
 - **`admin.html`** — **interface admin** : on écrit un prompt, une IA réécrit le
-  morceau, il passe à l’antenne. Protégée par le jeton `AUTH_TOKEN` (saisi une
-  fois, stocké dans le navigateur). Aucune clé IA dans ce dépôt.
+  morceau, il passe à l’antenne. **Connexion GitHub obligatoire (SSO)** : seuls
+  les comptes listés dans `ADMIN_GITHUB_USERS` peuvent entrer. Aucune clé IA
+  dans ce dépôt.
 
 ## Comment ça marche
 

@@ -5,6 +5,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { Readable } from 'node:stream';
+import crypto from 'node:crypto';
 
 const env = process.env;
 const PORT = Number(env.PORT || 3140);
@@ -17,6 +18,12 @@ const LLM_MODEL = env.LLM_MODEL || 'deepseek-chat';
 const LLM_API_KEY = env.LLM_API_KEY || '';
 const PUBLIC_DIR = path.join(import.meta.dirname, 'public');
 const MAX_PROMPT = 2000;
+const GITHUB_CLIENT_ID = env.GITHUB_CLIENT_ID || '';
+const GITHUB_CLIENT_SECRET = env.GITHUB_CLIENT_SECRET || '';
+const GITHUB_REDIRECT_URI = env.GITHUB_REDIRECT_URI || 'https://cointroh.github.io/radio-aerie/admin.html';
+const SESSION_SECRET = env.SESSION_SECRET || AUTH_TOKEN || 'dev-secret-a-changer';
+const ADMIN_USERS = (env.ADMIN_GITHUB_USERS || 'CointrOH').split(',').map((u) => u.trim().toLowerCase()).filter(Boolean);
+const SESSION_TTL_MS = 7 * 24 * 3600 * 1000;
 
 const SYSTEM_PROMPT = `Tu es le musicien live d'une radio Strudel (live coding).
 On te donne le code Strudel actuel, complet et autonome, et une demande de
@@ -51,10 +58,36 @@ function cors() {
   return ALLOWED_ORIGIN ? { 'access-control-allow-origin': ALLOWED_ORIGIN, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, OPTIONS' } : {};
 }
 
-function auth(req) {
-  if (!AUTH_TOKEN) return true; // pas de jeton configuré = mode ouvert (déconseillé)
+function signSession(payload) {
+  const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  const mac = crypto.createHmac('sha256', SESSION_SECRET).update(body).digest('base64url');
+  return `${body}.${mac}`;
+}
+
+function verifySession(token) {
+  const [body, mac] = String(token || '').split('.');
+  if (!body || !mac) return null;
+  const expected = crypto.createHmac('sha256', SESSION_SECRET).update(body).digest('base64url');
+  if (mac.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(mac), Buffer.from(expected))) return null;
+  try {
+    const payload = JSON.parse(Buffer.from(body, 'base64url').toString());
+    if (!payload || payload.exp < Date.now()) return null;
+    return payload;
+  } catch { return null; }
+}
+
+function bearer(req) {
   const header = req.headers.authorization || '';
-  return header === `Bearer ${AUTH_TOKEN}`;
+  return header.startsWith('Bearer ') ? header.slice(7) : '';
+}
+
+function auth(req) {
+  if (!AUTH_TOKEN && !GITHUB_CLIENT_ID) return true; // rien de configuré = mode ouvert (déconseillé)
+  const token = bearer(req);
+  if (!token) return false;
+  const session = verifySession(token);
+  if (session && session.kind === 'gh') return true;
+  return AUTH_TOKEN ? token === AUTH_TOKEN : false;
 }
 
 async function radioFetch(pathname, init) {
@@ -127,6 +160,59 @@ async function handle(req, res) {
   const pathname = url.pathname;
 
   if (req.method === 'OPTIONS') { res.writeHead(204, cors()); return res.end(); }
+
+  if (pathname === '/api/auth/config') {
+    return json(res, 200, {
+      ok: true,
+      github: Boolean(GITHUB_CLIENT_ID && GITHUB_CLIENT_SECRET),
+      clientId: GITHUB_CLIENT_ID,
+      redirectUri: GITHUB_REDIRECT_URI,
+    });
+  }
+
+  if (pathname === '/api/auth/me') {
+    const session = verifySession(bearer(req));
+    if (!session || session.kind !== 'gh') return json(res, 401, { ok: false });
+    return json(res, 200, { ok: true, login: session.login });
+  }
+
+  if (pathname === '/api/auth/github' && req.method === 'POST') {
+    let body = '';
+    req.on('data', (chunk) => { body += chunk; });
+    return req.on('end', async () => {
+      try {
+        if (!GITHUB_CLIENT_ID || !GITHUB_CLIENT_SECRET) throw new Error('OAuth GitHub non configuré sur le serveur');
+        const { code } = JSON.parse(body || '{}');
+        if (!code) throw new Error('code OAuth manquant');
+        const tokenResponse = await fetch('https://github.com/login/oauth/access_token', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', accept: 'application/json' },
+          body: JSON.stringify({
+            client_id: GITHUB_CLIENT_ID,
+            client_secret: GITHUB_CLIENT_SECRET,
+            code,
+            redirect_uri: GITHUB_REDIRECT_URI,
+          }),
+          signal: AbortSignal.timeout(15_000),
+        });
+        const tokenData = await tokenResponse.json();
+        if (!tokenData.access_token) throw new Error(`GitHub token refusé : ${tokenData.error || 'inconnu'}`);
+        const userResponse = await fetch('https://api.github.com/user', {
+          headers: { authorization: `Bearer ${tokenData.access_token}`, accept: 'application/vnd.github+json', 'user-agent': 'radio-aerie' },
+          signal: AbortSignal.timeout(15_000),
+        });
+        const user = await userResponse.json();
+        const login = String(user.login || '').toLowerCase();
+        if (!ADMIN_USERS.includes(login)) {
+          return json(res, 403, { ok: false, error: `compte GitHub non autorisé : ${user.login}` });
+        }
+        const token = signSession({ kind: 'gh', login: user.login, exp: Date.now() + SESSION_TTL_MS });
+        return json(res, 200, { ok: true, token, login: user.login, name: user.name || '', avatar: user.avatar_url || '' });
+      } catch (error) {
+        return json(res, 400, { ok: false, error: String(error.message || error) });
+      }
+    });
+  }
 
   if (pathname === '/api/status') {
     try {
