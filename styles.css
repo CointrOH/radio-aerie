@@ -45,3 +45,21 @@ button.ghost{background:transparent;border:1px solid #2a333d;color:var(--text);b
 .msg.error .bubble{background:#3a1d22;border-color:#5c2a31;color:#ffd7d7}
 .foot{color:var(--muted);font-size:12px;text-align:center}
 .hidden{display:none!important}
+
+/* pas de code visible : l'éditeur Strudel reste caché */
+strudel-editor, strudel-editor + div { display: none !important; }
+
+/* rouleau de notes Strudel en fond, très discret */
+#test-canvas {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  opacity: .16;
+  z-index: 0;
+  pointer-events: none;
+}
+.wrap { position: relative; z-index: 1; }
+.viz { padding: 12px 14px 10px; }
+#viz { width: 100%; height: 190px; display: block; }
+#vizLabel { margin-top: 6px; text-align: center; }

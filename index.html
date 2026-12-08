@@ -32,10 +32,11 @@
     <label class="vol">🔊 <input id="vol" type="range" min="0" max="1" step="0.01" value="0.8"></label>
   </section>
 
-  <details class="card" open>
-    <summary>Code à l’antenne</summary>
-    <pre id="code">chargement…</pre>
-  </details>
+
+  <section class="card viz">
+    <canvas id="viz" width="900" height="200"></canvas>
+    <div class="muted" id="vizLabel">visualisation du direct</div>
+  </section>
 
   <p class="foot">
     Morceau mis à jour automatiquement (quelques secondes après un changement).<br>
@@ -47,6 +48,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@strudel/repl@1.4.0/dist/index.js"></script>
 <script src="config.js?v=11"></script>
-<script src="app-play.js?v=11"></script>
+<script src="app-play.js?v=12"></script>
 </body>
 </html>
