@@ -200,5 +200,17 @@ $('#logout').addEventListener('click', () => {
   location.reload();
 });
 
-boot();
+window.addEventListener('error', () => {
+  try {
+    show('login');
+    $('#loginError').textContent = 'Erreur de chargement : rafraîchis la page (Ctrl+Shift+R) puis réessaie.';
+  } catch {}
+});
+
+boot().catch((error) => {
+  try {
+    show('login');
+    $('#loginError').textContent = `Erreur : ${error.message}. Rafraîchis avec Ctrl+Shift+R.`;
+  } catch {}
+});
 setInterval(() => { if (session) refresh(); }, window.RADIO.pollMs || 8000);
