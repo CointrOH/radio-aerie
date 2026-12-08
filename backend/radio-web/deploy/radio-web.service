@@ -1,0 +1,16 @@
+# /etc/systemd/system/radio-web.service
+[Unit]
+Description=Radio Web (interface + API de prompt)
+After=network-online.target radio-host.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=<user>
+WorkingDirectory=/home/<user>/radio-web
+ExecStart=/usr/bin/node --env-file=.env server.mjs
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

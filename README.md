@@ -21,12 +21,15 @@ Deux interfaces statiques pour la radio Strudel en direct :
    raw.githubusercontent.com, mis à jour instantanément) et parlent à l’API.
 
 ```
-https://cointroh.github.io/radio-aerie/          → index.html (écoute)
-https://cointroh.github.io/radio-aerie/admin.html → admin (prompt)
-        │ endpoint.json (URL du tunnel)
+https://cointroh.github.io/radio-aerie/          → écoute (public)
+https://cointroh.github.io/radio-aerie/admin.html → admin (prompt, jeton)
+        │ data/endpoint.json (URL du tunnel)
         ▼
 https://xxx.trycloudflare.com  → radio-web → radio → Strudel
 ```
+
+Le backend complet (moteur + API + script de tunnel) est dans
+[`backend/`](backend/) : c'est lui qu'on installe sur la machine qui diffuse.
 
 ## Mise en ligne (côté machine qui diffuse)
 

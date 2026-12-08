@@ -1,0 +1,17 @@
+# /etc/systemd/system/radio-host.service
+[Unit]
+Description=Radio Strudel (Chromium headless + flux MP3)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=<user>
+WorkingDirectory=/home/<user>/radio
+Environment=PLAYWRIGHT_BROWSERS_PATH=/home/<user>/radio/.browsers
+ExecStart=/usr/bin/node host.mjs --port 3123 --code live.js
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
