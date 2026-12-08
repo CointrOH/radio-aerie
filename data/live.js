@@ -79,6 +79,7 @@ const rhodes = note("<[d3,a3,c4,e4] [g3,bb3,d4,a4] [bb2,f3,a3,d4] [a2,e3,g3,c#4]
   .s("gm_epiano1").attack(0.01).release(0.8)
   .lpf(warmth).gain(0.32).room(space)
   .delay(0.2).delaytime(0.33).delayfeedback(dub).orbit(4)
+  .pianoroll({ cycles: 4, playhead: 0.6, fill: 0, labels: 0, background: 'transparent', active: '#9dff4d', inactive: '#2f6b45' })
 
 // ── NAPPE ──────────────────────────────────────────────────────
 const pad = note("<[d3,a3,c4] [g3,bb3,d4] [bb2,f3,a3] [a2,e3,c#4]>")
@@ -94,6 +95,12 @@ const lead = note("<[d4 ~ f4 ~ a4 ~ f4 ~] [g4 ~ bb4 ~ d5 ~ bb4 ~] [bb4 ~ a4 ~ f4
   .s("gm_epiano1").attack(0.02).release(1.2)
   .lpf(3200).gain(0.22).room(space)
   .delay(0.35).delaytime(0.36).delayfeedback(dub).orbit(4)
+
+// ── HARMONICA SOLO ─────────────────────────────────────────────
+const harmonica = note("<[d4 f4 g4 a4 c5 a4 g4 f4] [d4 f4 g4 a4 c5 d5 c5 a4] [g4 a4 c5 d5 f5 d5 c5 a4] [d4 f4 g4 f4 d4 c4 a3]>")
+  .s("gm_harmonica").attack(0.02).release(0.35)
+  .lpf(3600).gain(0.30)
+  .room(space).delay(0.3).delaytime(0.45).delayfeedback(dub).orbit(5)
 
 // ── FX ─────────────────────────────────────────────────────────
 const air   = s("white").hpf(3500).gain(0.02).room(space)
@@ -179,4 +186,4 @@ $: stack(
   tinkle.mask("<0 0 0 1 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 1>"),
 )
 
-// test live 1796772556106
+$: harmonica.mask("<0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 1 1 1 1 1 1 0 0 0 0 0 0 0 0>")
