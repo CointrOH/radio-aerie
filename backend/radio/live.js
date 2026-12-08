@@ -1,7 +1,7 @@
 // ════════════════════════════════════════════════════════════════
 //  « AERIE » — RnB nocturne 100 BPM — 64 mesures ≈ 2 min 34
 //  Rhodes, nappes, sub, batterie douce, chants d'oiseaux
-//  (domaine public, Wikimedia Commons).
+//  et aboiements de chien (Wikimedia Commons).
 //  Strudel : ctrl+entrée = jouer / mettre à jour · ctrl+. = arrêter
 // ════════════════════════════════════════════════════════════════
 
@@ -23,6 +23,8 @@ samples({
   birdbed: 'https://cdn.jsdelivr.net/gh/CointrOH/radio-aerie@main/assets/birdbed.mp3',
   birdbed2: 'https://cdn.jsdelivr.net/gh/CointrOH/radio-aerie@main/assets/birdbed2.mp3',
   chirp: 'https://cdn.jsdelivr.net/gh/CointrOH/radio-aerie@main/assets/chirp.mp3',
+  bark: 'https://cdn.jsdelivr.net/gh/CointrOH/radio-aerie@main/assets/bark.mp3',
+  woof: 'https://cdn.jsdelivr.net/gh/CointrOH/radio-aerie@main/assets/woof.mp3',
 })
 
 // ── OISEAUX ET CHATS ───────────────────────────────────────────
@@ -30,10 +32,10 @@ const birds  = s("birdbed").gain(0.55).postgain(birdAmt).room(space)
 const birds2 = s("birdbed2").gain(0.45).postgain(birdAmt).room(space)
 const chirp  = s("chirp").gain(0.5).postgain(birdAmt).room(space).delay(0.25).delaytime(0.32).delayfeedback(dub).orbit(4)
 
-// ── ABOIEMENTS DE CHIEN (synthèse douce, lointaine) ────────────
-const dog = note("<d2 ~ d2 ~ ~ g2 ~ ~ ~ d2 ~ ~ bb1 ~ a1 ~>")
-  .s("sawtooth").attack(0.005).release(0.18).clip(0.6)
-  .lpf(900).gain(0.22).room(space).delay(0.15).delaytime(0.28).delayfeedback(dub).orbit(4)
+// ── ABOIEMENTS DE CHIEN (samples réels) ────────────────────────
+// « Barking of a dog » — Wikimedia Commons, Amada44, CC BY-SA 3.0.
+const bark = s("bark").gain(0.55).room(space).delay(0.15).delaytime(0.35).delayfeedback(dub).postgain(dogAmt).orbit(4)
+const woof = s("woof").gain(0.5).room(space).postgain(dogAmt).orbit(4)
 
 // ── VENT DANS LES ARBRES (bruit filtré qui souffle) ────────────
 const wind = s("white")
@@ -122,7 +124,11 @@ $: stack(
   chirp.mask("<0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0>"),
 )
 
-$: dog.mask("<0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 1 1 1 1 1 1>").postgain(dogAmt)
+$: stack(
+  bark.mask("<0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0>"),
+  bark.speed(1.15).mask("<0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0>"),
+  woof.mask("<0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0>"),
+)
 
 $: stack(
   wind.mask("<1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1>"),

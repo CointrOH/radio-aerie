@@ -52,3 +52,11 @@ Le script `radio-web/publish-endpoint.mjs` automatise tunnel + commit.
   seul `POST /api/prompt` exige le jeton.
 - Un tunnel rapide Cloudflare n’a pas de garantie de disponibilité : pour un
   usage sérieux, prévoir un tunnel nommé (nécessite un domaine) ou une IP fixe.
+
+
+## Crédits audio
+
+- Chants d'oiseaux : Wikimedia Commons, domaine public (« Bird singing », « Birds singing in garden »).
+- Aboiements de chien : Wikimedia Commons, **Amada44**, licence **CC BY-SA 3.0**
+  (« Barking of a dog », « Barking of a dog 2 »).
+- Samples hébergés dans `assets/` et servis par le CDN jsDelivr.
