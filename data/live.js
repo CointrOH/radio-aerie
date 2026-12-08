@@ -15,6 +15,7 @@ const dub     = slider(0.3, 0, 0.8, 0.01)   // feedback delay
 const birdAmt = slider(0.4, 0, 1, 0.01)     // niveau des oiseaux
 const windAmt = slider(0.35, 0, 1, 0.01)    // niveau du vent
 const dogAmt  = slider(0.3, 0, 1, 0.01)     // niveau des aboiements
+const fairyAmt = slider(0.45, 0, 1, 0.01)   // niveau des bruits féeriques
 
 // ── SAMPLES ────────────────────────────────────────────────────
 // Chants d'oiseaux : Wikimedia Commons, domaine public.
@@ -98,6 +99,36 @@ const lead = note("<[d4 ~ f4 ~ a4 ~ f4 ~] [g4 ~ bb4 ~ d5 ~ bb4 ~] [bb4 ~ a4 ~ f4
 const air   = s("white").hpf(3500).gain(0.02).room(space)
 const riser = s("white").seg(16).lpf(saw.range(300, 7000).slow(2)).gain(0.06).room(space)
 
+// ── FÉERIE : carillons, triangle, scintillements ───────────────
+const carillon = note("<[d6,a6] [f6,c7] [a6,e7] [c7,g7]>")
+  .struct("x ~ ~ x ~ x ~ ~")
+  .s("gm_tubular_bells").attack(0.002).release(1.8)
+  .lpf(9000).gain(0.10)
+  .room(space).delay(0.35).delaytime(0.5).delayfeedback(dub)
+  .postgain(fairyAmt).orbit(4)
+
+const celesta = note("d7 f7 a6 c7 e7 a6 f6 d6")
+  .s("gm_celesta").attack(0.001).release(0.7)
+  .gain(0.09).room(space).delay(0.4).delaytime(0.28).delayfeedback(dub)
+  .postgain(fairyAmt).orbit(4)
+
+const triangle = note("<a6 e7 d7 c7>")
+  .s("triangle").attack(0.001).decay(0.12).sustain(0).release(0.08)
+  .hpf(2500).gain(0.10).room(space)
+  .postgain(fairyAmt).orbit(4)
+
+const sparkle = note("<e7 a6 c7 d7 f7 a6>")
+  .struct("x ~ x ~ ~ x ~ x")
+  .s("gm_glockenspiel").attack(0.001).release(0.5)
+  .gain(0.06).room(space).delay(0.45).delaytime(0.19).delayfeedback(dub)
+  .postgain(fairyAmt).orbit(4)
+
+const tinkle = note("<a7 c8 e8 d8>")
+  .struct("~ x ~ ~ x ~ ~ x")
+  .s("gm_tinkle_bell").attack(0.001).release(0.35)
+  .gain(0.05).room(space).delay(0.4).delaytime(0.13).delayfeedback(dub)
+  .postgain(fairyAmt).orbit(4)
+
 // ════════════════════════════════════════════════════════════════
 //  COUCHES JOUÉES ($:) — 64 mesures
 // ════════════════════════════════════════════════════════════════
@@ -138,4 +169,12 @@ $: stack(
 $: stack(
   air.mask("<1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1>"),
   riser.mask("<0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0>"),
+)
+
+$: stack(
+  carillon.mask("<1 1 1 1 1 1 1 1 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 1 1 1 1 1 1 1 1 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 1 1 1 1 1 1 1 1>"),
+  celesta.mask("<0 0 1 1 1 1 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 1 1 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 1 1 1 1>"),
+  triangle.mask("<0 0 0 0 1 0 1 0 0 0 1 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 1 0 0 0>"),
+  sparkle.mask("<0 0 1 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 1 0>"),
+  tinkle.mask("<0 0 0 1 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 1>"),
 )
