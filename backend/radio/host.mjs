@@ -37,6 +37,8 @@ const state = {
   taps: 0,
   lastUpdate: 0,
   lastPcm: 0,
+  lastLoud: 0,
+  level: 0,
   updating: false,
 };
 
@@ -87,11 +89,18 @@ function startFfmpeg() {
 async function launchBrowser() {
   browser = await chromium.launch({
     headless: true,
-    args: ['--autoplay-policy=no-user-gesture-required', '--no-sandbox', '--disable-dev-shm-usage'],
+    args: ['--autoplay-policy=no-user-gesture-required', '--no-sandbox', '--disable-dev-shm-usage',
+      '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
+      '--disable-backgrounding-occluded-windows', '--disable-features=CalculateNativeWinOcclusion'],
   });
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   await ctx.exposeBinding('__pushChunk', (_src, b64) => {
     if (ffStdin && !ffStdin.destroyed) ffStdin.write(Buffer.from(b64, 'base64'));
+  });
+  await ctx.exposeBinding('__pushLevel', (_src, level) => {
+    const value = Number(level) || 0;
+    state.level = value;
+    if (value > 0.002) state.lastLoud = Date.now();
   });
   await ctx.exposeBinding('__pushPcm', (_src, b64) => {
     state.lastPcm = Date.now();
@@ -136,11 +145,27 @@ async function launchBrowser() {
       };
       const mute = ctx.createGain(); mute.gain.value = 0;
       src.connect(proc); proc.connect(mute); mute.connect(ctx.destination);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 2048;
+      src.connect(analyser);
+      const buf = new Float32Array(analyser.fftSize);
+      setInterval(() => {
+        try {
+          analyser.getFloatTimeDomainData(buf);
+          let sum = 0;
+          for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+          window.__pushLevel(Math.sqrt(sum / buf.length));
+        } catch (err) {}
+      }, 1000);
       return 'started';
     };
     window.__radioStop = () => { if (window.__radioRec) window.__radioRec.stop(); return 'stopped'; };
   });
   page = await ctx.newPage();
+  try {
+    const cdp = await ctx.newCDPSession(page);
+    await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: true }).catch(() => {});
+  } catch {}
   page.on('console', (m) => {
     if (m.type() === 'error') { state.errors.push(m.text().slice(0, 300)); state.errors = state.errors.slice(-20); }
   });
@@ -222,6 +247,8 @@ const server = http.createServer((req, res) => {
       listeners: listeners.size, ffmpegRestarts: state.ffmpegRestarts,
       bufferKb: Math.round(ring.length / 1024), taps: state.taps,
       pcmAgoSec: state.lastPcm ? Math.round((Date.now() - state.lastPcm) / 1000) : null,
+      level: Number(state.level.toFixed(3)),
+      loudAgoSec: state.lastLoud ? Math.round((Date.now() - state.lastLoud) / 1000) : null,
       codeHash: state.codeHash, codeLines: state.code.split('\n').length,
       lastUpdateAgoSec: state.lastUpdate ? Math.round((Date.now() - state.lastUpdate) / 1000) : null,
       errors: state.errors.slice(-5),
@@ -289,10 +316,12 @@ watchCode();
 
 // Chien de garde : si le navigateur Strudel cesse d'émettre du son, on relance le code.
 setInterval(() => {
-  if (!state.lastPcm) return;
-  const age = (Date.now() - state.lastPcm) / 1000;
+  const reference = state.lastLoud || state.lastPcm;
+  if (!reference) return;
+  const age = (Date.now() - reference) / 1000;
   if (age > 10) {
-    log('watchdog : plus de PCM depuis ' + Math.round(age) + ' s → relance du morceau');
+    log('watchdog : silence depuis ' + Math.round(age) + ' s → relance du morceau');
+    state.lastLoud = Date.now();
     state.lastPcm = Date.now();
     updateCode(state.code).catch(() => {});
   }
