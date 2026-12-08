@@ -1,0 +1,84 @@
+const $ = (s) => document.querySelector(s);
+const audio = new Audio();
+let endpoint = '';
+let playing = false;
+
+async function resolveEndpoint() {
+  for (const source of [window.RADIO.endpointUrl, window.RADIO.endpointFallback]) {
+    try {
+      const response = await fetch(source, { cache: 'no-store' });
+      if (!response.ok) continue;
+      const data = await response.json();
+      if (data && typeof data.url === 'string' && data.url.startsWith('http')) return data.url.replace(/\/$/, '');
+    } catch {}
+  }
+  return '';
+}
+
+async function api(path) {
+  const response = await fetch(`${endpoint}${path}`, { cache: 'no-store' });
+  if (!response.ok) throw new Error(String(response.status));
+  return response.json();
+}
+
+function setState(ok, text) {
+  $('#dot').className = 'dot ' + (ok ? 'ok' : 'ko');
+  $('#stateText').textContent = text;
+}
+
+function bpmFromCode(code) {
+  const match = String(code || '').match(/setcpm\(\s*([\d.]+)\s*\/\s*4\s*\)/);
+  return match ? Math.round(Number(match[1])) : null;
+}
+
+async function refresh() {
+  if (!endpoint) {
+    endpoint = await resolveEndpoint();
+    if (endpoint) {
+      audio.src = `${endpoint}/stream.mp3`;
+      $('#play').disabled = false;
+    }
+  }
+  if (!endpoint) { setState(false, 'radio hors ligne'); return; }
+  try {
+    const status = await api('/api/status');
+    setState(true, 'en ligne');
+    $('#sub').textContent = status.listeners > 0
+      ? `${status.listeners} auditeur${status.listeners > 1 ? 's' : ''} · flux 192 kbps`
+      : 'flux continu généré par Strudel';
+    try {
+      const data = await api('/api/code');
+      const bpm = bpmFromCode(data.code);
+      $('#bpm').textContent = bpm ? `${bpm} BPM` : '';
+      $('#code').textContent = data.code || '—';
+    } catch {}
+  } catch {
+    setState(false, 'radio hors ligne');
+    $('#play').disabled = true;
+    if (playing) { audio.pause(); playing = false; $('#play').textContent = '▶'; }
+  }
+}
+
+$('#play').addEventListener('click', async () => {
+  if (!endpoint) return;
+  if (playing) {
+    audio.pause();
+    playing = false;
+    $('#play').textContent = '▶';
+    return;
+  }
+  try {
+    await audio.play();
+    playing = true;
+    $('#play').textContent = '❚❚';
+  } catch {
+    setState(false, 'clique à nouveau sur ▶');
+  }
+});
+
+audio.addEventListener('error', () => { playing = false; $('#play').textContent = '▶'; });
+$('#vol').addEventListener('input', (event) => { audio.volume = Number(event.target.value); });
+audio.volume = 0.85;
+
+refresh();
+setInterval(refresh, window.RADIO.pollMs || 8000);
